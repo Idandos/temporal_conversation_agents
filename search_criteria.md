@@ -23,6 +23,9 @@
 
 ## Documentation Standards
 
+For each *relevant* position or prospect, create a markdown file with the following structure:
+None interesting positions should be ignored.
+
 ### File Naming Convention
 *   **Specific Job Postings:** `job_<company_name>_<role_slug>.md`
     *   Example: `job_zenity_senior_genai_engineer.md`
@@ -59,3 +62,7 @@ Each markdown file should follow this template:
 
 **Action:** <Recommended next step>
 ```
+
+### Maintenance
+*   **Ranked Results:** Every new execution must refine the file `search_results_ranked.md` and add the new results to the table, maintaining the ranking by fit.
+
