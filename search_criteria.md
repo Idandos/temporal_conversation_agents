@@ -41,7 +41,7 @@ Each markdown file should follow this template:
 
 **Company:** <Name>
 **Website:** <URL>
-**Job Link:** <URL or "Not available">
+**Job Link:** [Link to the specific job post - MANDATORY & VERIFIED]
 **Location:** <City, Country>
 **Domain:** <Industry/Domain>
 **Stage/Posted:** <Funding Stage or Posting Date>
