@@ -1,6 +1,8 @@
 # Prospect: Canotera (Legal Tech AI)
 
 **Company:** Canotera
+**Website:** https://canotera.com
+**Job Link:** Not available (Check LinkedIn)
 **Location:** Haifa / Israel (Check for remote/hybrid options)
 **Domain:** Legal Tech / AI Prediction
 **Founded:** 2023

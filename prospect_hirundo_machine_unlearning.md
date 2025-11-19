@@ -1,6 +1,8 @@
 # Prospect: Hirundo (Machine Unlearning)
 
 **Company:** Hirundo
+**Website:** https://hirundo.io
+**Job Link:** Not available (Check LinkedIn)
 **Location:** Israel
 **Domain:** AI Safety / Machine Unlearning
 **Stage:** Seed ($8M raised)

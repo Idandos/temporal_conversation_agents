@@ -1,6 +1,8 @@
 # Founding AI Engineer - Startrace
 
 **Company:** Startrace
+**Website:** Not available (Stealth/Early Stage)
+**Job Link:** Not available (Check LinkedIn)
 **Location:** Israel (Tel Aviv area)
 **Domain:** Intelligence / AI for Business
 **Posted:** Recent (2025)

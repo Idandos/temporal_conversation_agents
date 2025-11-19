@@ -1,6 +1,8 @@
 # AI Engineer, Conversational Agents - Diagnostic Robotics
 
 **Company:** Diagnostic Robotics
+**Website:** https://www.diagnosticrobotics.com
+**Job Link:** https://www.diagnosticrobotics.com/careers
 **Location:** Tel Aviv, Israel
 **Domain:** HealthTech (AI-driven Triage & Care)
 **Stage:** Growth Startup

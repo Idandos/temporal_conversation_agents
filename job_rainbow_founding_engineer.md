@@ -1,6 +1,8 @@
 # Founding Engineer - Rainbow
 
 **Company:** Rainbow
+**Website:** https://getrainbow.io
+**Job Link:** Not available (Check LinkedIn/Startup Nation Finder)
 **Location:** Tel Aviv District, Israel
 **Domain:** Fintech / AI Treasury
 **Posted:** Recent (2025)

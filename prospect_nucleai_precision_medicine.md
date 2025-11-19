@@ -1,6 +1,8 @@
 # Prospect: Nucleai (Precision Medicine AI)
 
 **Company:** Nucleai
+**Website:** https://nucleai.ai
+**Job Link:** https://nucleai.ai/careers/
 **Location:** Tel Aviv, Israel
 **Domain:** Precision Medicine / Spatial Biology
 **Stage:** Growth
@@ -18,3 +20,6 @@ Nucleai uses AI to analyze tissue images (spatial biology) to predict patient re
 *   **Pitch:** Your ability to productionize research (RAG/LLM workflows are similar in complexity to their pipelines) is a strong selling point.
 
 **Keywords for search:** "Nucleai Careers", "Spatial Biology AI".
+
+** Idan's notes:**
+This is a FE React role - I am a BE engineer

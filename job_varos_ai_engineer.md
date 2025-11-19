@@ -1,6 +1,8 @@
 # AI Engineer - Varos
 
 **Company:** Varos
+**Website:** https://varos.com
+**Job Link:** hello@varos.io (Check LinkedIn)
 **Location:** Tel Aviv-Yafo, Israel
 **Domain:** AI Market Research / Competitive Intelligence
 **Posted:** Recent (2025)

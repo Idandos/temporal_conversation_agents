@@ -1,6 +1,8 @@
 # AI & ML Tech Lead - Payoneer (New Team)
 
 **Company:** Payoneer
+**Website:** https://www.payoneer.com
+**Job Link:** https://www.payoneer.com/careers/
 **Location:** Israel
 **Domain:** Fintech / Payments
 **Posted:** August 21, 2025

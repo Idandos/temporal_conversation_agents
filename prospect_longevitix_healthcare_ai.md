@@ -1,6 +1,8 @@
 # Prospect: Longevitix (Personalized Healthcare AI)
 
 **Company:** Longevitix
+**Website:** https://longevitix.co
+**Job Link:** Not available (Check LinkedIn or hi@longevitex.com)
 **Location:** Israel
 **Domain:** Personalized / Predictive Healthcare
 **Founded:** 2025

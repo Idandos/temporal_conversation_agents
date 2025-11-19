@@ -1,6 +1,8 @@
 # Senior Generative AI Engineer - Zenity
 
 **Company:** Zenity
+**Website:** https://zenity.io
+**Job Link:** https://zenity.io/careers/
 **Location:** Tel Aviv, Israel
 **Domain:** AI Security & Governance (Securing AI Agents)
 **Stage:** Series B (Growth Startup)
