@@ -17,6 +17,7 @@
 *   **Product:** Interesting products. Cool products.
     *   **Exclude:** Traditional Cyber / Security companies (unless it's AI-specific security/agents).
 *   **Management:** Open to IC (Individual Contributor) or Lead roles. Does not have to be a "big manager" role.
+    *   **Target Distribution:** 25% Team Lead, 25% Group Lead, 25% IC, 25% Architect.
 
 ## Search Constraints
 *   **Posting Date:** On or after August 2025.
@@ -63,6 +64,9 @@ Each markdown file should follow this template:
 **Action:** <Recommended next step>
 ```
 
-### Maintenance
-*   **Ranked Results:** Every new execution must refine the file `search_results_ranked.md` and add the new results to the table, maintaining the ranking by fit.
+### Ranked results - Maintenance
+*   **Ranked Results:** Every new execution must create or refine the file `search_results_ranked.md` and add the new results to the table, maintaining the ranking by fit.
+
+Now every new result, create (or update) a table of all items ranked by fit. the file for the table should be `search_results_ranked.md`
+For each item have the company name, the role, why it's cool, a link to the md file, and a link to the job (or to the company if not available)
 
