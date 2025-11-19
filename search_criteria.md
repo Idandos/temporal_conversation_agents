@@ -24,14 +24,11 @@
 
 ## Documentation Standards
 
-For each *relevant* position or prospect, create a markdown file with the following structure:
+For each *relevant* position, create a markdown file with the following structure:
 None interesting positions should be ignored.
 
 ### File Naming Convention
 *   **Specific Job Postings:** `job_<company_name>_<role_slug>.md`
-    *   Example: `job_zenity_senior_genai_engineer.md`
-*   **General Prospects:** `prospect_<company_name>_<domain_slug>.md`
-    *   Example: `prospect_canotera_legal_ai.md`
 
 ### File Structure
 Each markdown file should follow this template:
@@ -41,13 +38,14 @@ Each markdown file should follow this template:
 
 **Company:** <Name>
 **Website:** <URL>
-**Job Link:** [Link to the specific job post - MANDATORY & VERIFIED]
+**Job Link:** Exact link to the specific job post - MANDATORY - not a generic "/careers" page link. Make sure to test the link with curl, other wise it's a broken link.
 **Location:** <City, Country>
 **Domain:** <Industry/Domain>
-**Stage/Posted:** <Funding Stage or Posting Date>
+**Stage:** <Funding Stage>
+**Posted:** <Posting Date>
 
 ## About the Company
-<Brief description of the company and what makes them interesting>
+<Brief description of the company>
 
 ## The Role
 <High-level summary of the position>
@@ -60,11 +58,10 @@ Each markdown file should follow this template:
 
 ### Why it's "Cool"
 *   <Reasons why this fits the specific "interesting product" criteria>
+*   <Reasons perhaps the technology is interesting and advanced>
+*   <Reasons perhaps the company is interesting>
 
-**Action:** <Recommended next step>
-```
-
-### Ranked results - Maintenance
+### Ranked results
 *   **Ranked Results:** Every new execution must create or refine the file `search_results_ranked.md` and add the new results to the table, maintaining the ranking by fit.
 
 Now every new result, create (or update) a table of all items ranked by fit. the file for the table should be `search_results_ranked.md`
