@@ -15,15 +15,15 @@ The core of the system is a **Temporal Workflow** that acts as the state machine
     *   **Signals**: Accepts `NewMessage` signals to trigger processing.
     *   **Queries**: Exposes `GetHistory` to retrieve current context.
 
-2.  **LLM Gateway (The "Single Place")**:
-    *   **Responsibility**: A dedicated module/service that encapsulates ALL model interactions. No other part of the system calls LLM APIs directly.
-    *   **Features**: Centralized API key management, model configuration, and observability hooks (LangFuse/LangSmith).
-    *   **Implementation**: A Python class/module `LLMGateway` that wraps LangChain models.
+2.  **LLM Gateway Service (Internal API)**:
+    *   **Responsibility**: A dedicated **Internal API Service** that encapsulates ALL model interactions.
+    *   **Implementation**: Built using **LangServe** (FastAPI). It exposes LangChain runnables as REST endpoints.
+    *   **Features**: Centralized API key management, model configuration, and observability hooks (**LangFuse**).
 
 3.  **Temporal Activities**:
-    *   **`LLMCallActivity`**: **MUST** call the `LLMGateway`. It does not instantiate LangChain models directly.
+    *   **`LLMCallActivity`**: **Client**. Connects to the LLM Gateway using **LangChain's `RemoteRunnable`**. This provides a native LangChain client experience over HTTP.
     *   **`ToolCallActivity`**: Executes specific tools. Initially, a "Postgres Query" tool.
-    *   **`PlanningActivity`**: Uses CrewAI to determine the next set of actions. It also uses the `LLMGateway` for its internal reasoning.
+    *   **`PlanningActivity`**: Uses CrewAI to determine the next set of actions. It also uses `RemoteRunnable` to consult the LLM Gateway.
 
 4.  **API Layer (FastAPI)**:
     *   Exposes endpoints to start conversations and send messages.
@@ -37,87 +37,100 @@ The core of the system is a **Temporal Workflow** that acts as the state machine
 1.  **User** sends a message via the **Debug Client** -> **FastAPI**.
 2.  **FastAPI** sends a **Signal** (`add_message`) to the running `ConversationWorkflow`.
 3.  **Workflow** updates its internal state with the new message.
-4.  **Workflow** executes `PlanningActivity` (CrewAI via LLM Gateway) to decide next steps.
+4.  **Workflow** executes `PlanningActivity`.
+    *   *Internal*: Planning Activity uses `RemoteRunnable` to call **LLM Gateway** for reasoning.
 5.  **Planning** returns an action: e.g., "Execute Postgres Query" or "Reply to User".
 6.  **Workflow** executes the requested **Activity**:
     *   If `TOOL_USE`: Calls `ToolCallActivity` (Postgres).
-    *   If `RESPOND`: Calls `LLMCallActivity` -> `LLMGateway`.
+    *   If `RESPOND`: Calls `LLMCallActivity`.
+        *   *Internal*: `LLMCallActivity` uses `RemoteRunnable` to call **LLM Gateway** to generate the final response.
 7.  **Activity** result is returned to Workflow and added to history.
 8.  Loop continues until a final response is generated.
 
 ## 3. Technology Stack
 
 *   **Language**: Python 3.10+
-*   **Web Framework**: FastAPI
+*   **Web Framework**: FastAPI (for Main API and Gateway)
+*   **LLM Serving**: **LangServe** (part of LangChain ecosystem)
 *   **Data Validation**: Pydantic
 *   **Orchestration**: Temporal (Python SDK)
 *   **Agent Framework**: CrewAI
-*   **LLM Framework**: LangChain (wrapped by LLM Gateway)
-*   **Database**: Postgres (for application data and vector store if needed)
+*   **LLM Framework**: LangChain
+*   **Database**: Postgres
+*   **Monitoring**: **LangFuse** (Self-hosted or Cloud)
 *   **Infrastructure**: Docker Compose (Local Development)
 
 ## 4. Detailed Component Design
 
-### 4.1 LLM Gateway
+### 4.1 LLM Gateway (LangServe)
+
+This is a standalone service (or a separate app in the repository) running on its own port (e.g., 8001).
 
 ```python
-class LLMGateway:
-    def get_chat_model(self, model_name: str = "gpt-4"):
-        # Centralized configuration, callbacks, and monitoring
-        return ChatOpenAI(model_name=model_name, callbacks=[...])
-    
-    def generate_response(self, messages):
-        model = self.get_chat_model()
-        return model.invoke(messages)
+# gateway/app.py
+from fastapi import FastAPI
+from langchain.prompts import ChatPromptTemplate
+from langchain.chat_models import ChatOpenAI
+from langserve import add_routes
+from langfuse.callback import CallbackHandler
+
+app = FastAPI(title="LLM Gateway")
+
+# Initialize LangFuse Callback
+langfuse_handler = CallbackHandler()
+
+model = ChatOpenAI(
+    model="gpt-4", 
+    callbacks=[langfuse_handler] # Centralized monitoring
+)
+
+# Expose the model as a REST API
+add_routes(
+    app,
+    model,
+    path="/openai",
+)
 ```
 
-### 4.2 Temporal Workflow: `ConversationWorkflow`
+### 4.2 Temporal Activity Client (`RemoteRunnable`)
+
+The activities use `RemoteRunnable` to talk to the Gateway. This avoids writing a custom HTTP client.
 
 ```python
-@workflow.defn
-class ConversationWorkflow:
-    def __init__(self):
-        self.messages = []
+# activities.py
+from langserve import RemoteRunnable
+from temporalio import activity
 
-    @workflow.signal
-    def add_message(self, message):
-        self.messages.append(message)
-
-    @workflow.run
-    async def run(self):
-        while True:
-            await workflow.wait_condition(lambda: self.has_new_messages)
-            
-            # 1. Plan (Uses LLM Gateway internally)
-            plan = await workflow.execute_activity("PlanningActivity", args=[self.messages])
-            
-            # 2. Execute Plan
-            if plan.action == "RESPOND":
-                # Calls LLM Gateway
-                response = await workflow.execute_activity("LLMCallActivity", args=[self.messages])
-                self.messages.append(AIMessage(response))
+@activity.defn
+async def llm_call_activity(messages: list):
+    # Connect to the Gateway
+    llm = RemoteRunnable("http://llm-gateway:8001/openai/")
+    
+    # Use it exactly like a local LangChain model
+    response = await llm.ainvoke(messages)
+    return response.content
 ```
 
 ## 5. Execution Plan
 
 ### Phase 1: Foundation & Local Setup
-1.  **Docker Compose**: Create `docker-compose.yml` with Temporal Server, Postgres, and a placeholder for the App.
-2.  **Project Skeleton**: Initialize Python project with Poetry, FastAPI, and Pydantic.
-3.  **LLM Gateway**: Implement the `LLMGateway` class.
-4.  **Debug Client**: Create `static/index.html` for simple chat UI.
+1.  **Docker Compose**: Define services: `temporal`, `postgres`, `llm-gateway`, `app`, `langfuse`.
+2.  **LLM Gateway**: Create a simple LangServe app exposing `ChatOpenAI` with `LangFuse` callbacks.
+3.  **Debug Client**: Create `static/index.html`.
 
 ### Phase 2: Basic Workflow
-5.  **Temporal Setup**: Connect FastAPI to Temporal.
-6.  **Echo Workflow**: Create a workflow that receives a message and uses `LLMCallActivity` (via Gateway) to reply.
+4.  **Temporal Setup**: Connect FastAPI App to Temporal.
+5.  **Echo Workflow**: Create a workflow that uses `LLMCallActivity`.
+6.  **Activity Implementation**: Implement `LLMCallActivity` using `RemoteRunnable`.
 
 ### Phase 3: Agent & Planning
 7.  **Integrate CrewAI**: Create `PlanningActivity`.
-8.  **Context Loop**: Implement the Plan -> Act -> Update loop in the workflow.
+8.  **Context Loop**: Implement the Plan -> Act -> Update loop.
 
 ### Phase 4: Tools & Monitoring
 9.  **Postgres Tool**: Implement `PostgresQueryActivity`.
-10. **Observability**: Add LangFuse/LangSmith hooks to `LLMGateway`.
+10. **Observability**: Verify traces in LangFuse.
 
 ## 6. Next Steps
 *   Approve this refined design.
-*   Start Phase 1: Docker Compose & Project Skeleton.
+*   Start Phase 1: Docker Compose & LLM Gateway.
