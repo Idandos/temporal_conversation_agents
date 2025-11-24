@@ -99,6 +99,9 @@ async def llm_call_activity(messages: list, conversation_id: str):
 
 ## 5. Execution Plan
 
+### Phase 0: Tooling & Environment
+1.  **Mise Setup**: Configure `mise.toml` for task management and consistent environment scripts.
+
 ### Phase 1: Foundation & Local Setup
 1.  **Docker Compose**: Add `redis` service.
 2.  **Project Skeleton**: Setup FastAPI with Redis client.
