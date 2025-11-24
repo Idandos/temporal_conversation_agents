@@ -1,7 +1,7 @@
 # High-Level Design: Temporal Conversational Agent
 
 ## 1. Executive Summary
-This document outlines the architecture for a conversational agent system that preserves context across interactions using **Temporal** workflows. The system leverages **CrewAI** for agent orchestration, **LangChain** for LLM interactions, and **Postgres** for data retrieval tools. It is designed to be stateful, scalable, and observable, built with **Python**, **FastAPI**, and **Pydantic**.
+This document outlines the architecture for a conversational agent system that preserves context across interactions using **Temporal** workflows. The system leverages **CrewAI** for agent orchestration, **LangChain** for LLM interactions, and **Postgres** for data retrieval tools. It supports **Real-time Streaming** via WebSockets and Redis Pub/Sub. It is designed to be stateful, scalable, and observable, built with **Python**, **FastAPI**, and **Pydantic**.
 
 ## 2. System Architecture
 
@@ -21,107 +21,93 @@ The core of the system is a **Temporal Workflow** that acts as the state machine
     *   **Features**: Centralized API key management, model configuration, and observability hooks (**LangFuse**).
 
 3.  **Temporal Activities**:
-    *   **`LLMCallActivity`**: **Client**. Connects to the LLM Gateway using **LangChain's `RemoteRunnable`**. This provides a native LangChain client experience over HTTP.
+    *   **`LLMCallActivity`**: **Client**. Connects to the LLM Gateway using **LangChain's `RemoteRunnable`**.
+    *   **Streaming Responsibility**: This activity subscribes to the LLM stream (from Gateway) and **Publishes** tokens to **Redis Pub/Sub** for real-time client updates.
     *   **`ToolCallActivity`**: Executes specific tools. Initially, a "Postgres Query" tool.
-    *   **`PlanningActivity`**: Uses CrewAI to determine the next set of actions. It also uses `RemoteRunnable` to consult the LLM Gateway.
+    *   **`PlanningActivity`**: Uses CrewAI to determine the next set of actions.
 
 4.  **API Layer (FastAPI)**:
-    *   Exposes endpoints to start conversations and send messages.
-    *   Acts as the Temporal Client.
+    *   **REST Endpoints**: To start conversations and send messages (Signal Workflow).
+    *   **WebSocket Endpoint**: Maintains a persistent connection with the Client.
+    *   **Streaming Responsibility**: Subscribes to **Redis Pub/Sub** (topic: `conversation_id`) and forwards messages to the connected WebSocket.
 
-5.  **Debug Client**:
-    *   A simple HTML/JS frontend to interact with the FastAPI endpoints for testing and debugging.
+5.  **Message Broker (Redis)**:
+    *   Acts as the glue between the background Temporal Activity and the frontend-facing WebSocket.
 
-### 2.2 Data Flow
+6.  **Debug Client**:
+    *   A simple HTML/JS frontend with WebSocket support.
 
-1.  **User** sends a message via the **Debug Client** -> **FastAPI**.
-2.  **FastAPI** sends a **Signal** (`add_message`) to the running `ConversationWorkflow`.
-3.  **Workflow** updates its internal state with the new message.
-4.  **Workflow** executes `PlanningActivity`.
-    *   *Internal*: Planning Activity uses `RemoteRunnable` to call **LLM Gateway** for reasoning.
-5.  **Planning** returns an action: e.g., "Execute Postgres Query" or "Reply to User".
-6.  **Workflow** executes the requested **Activity**:
-    *   If `TOOL_USE`: Calls `ToolCallActivity` (Postgres).
-    *   If `RESPOND`: Calls `LLMCallActivity`.
-        *   *Internal*: `LLMCallActivity` uses `RemoteRunnable` to call **LLM Gateway** to generate the final response.
-7.  **Activity** result is returned to Workflow and added to history.
-8.  Loop continues until a final response is generated.
+### 2.2 Data Flow (Streaming)
+
+1.  **User** connects via **WebSocket** to API Layer.
+2.  **User** sends a message via REST (or WS).
+3.  **FastAPI** signals the **Workflow**.
+4.  **Workflow** executes `LLMCallActivity`.
+5.  **Activity** calls **LLM Gateway** (streamed).
+6.  **Activity** receives token chunks.
+7.  **Activity** publishes chunks to **Redis** channel `conversation_{id}`.
+8.  **FastAPI** (listening on `conversation_{id}`) receives chunks.
+9.  **FastAPI** forwards chunks to **WebSocket**.
+10. **Client** renders text in real-time.
 
 ## 3. Technology Stack
 
 *   **Language**: Python 3.10+
-*   **Web Framework**: FastAPI (for Main API and Gateway)
-*   **LLM Serving**: **LangServe** (part of LangChain ecosystem)
-*   **Data Validation**: Pydantic
+*   **Web Framework**: FastAPI (REST + WebSockets)
+*   **LLM Serving**: **LangServe**
+*   **Message Broker**: **Redis** (Pub/Sub)
 *   **Orchestration**: Temporal (Python SDK)
 *   **Agent Framework**: CrewAI
 *   **LLM Framework**: LangChain
 *   **Database**: Postgres
-*   **Monitoring**: **LangFuse** (Self-hosted or Cloud)
-*   **Infrastructure**: Docker Compose (Local Development)
+*   **Monitoring**: **LangFuse**
+*   **Infrastructure**: Docker Compose
 
 ## 4. Detailed Component Design
 
-### 4.1 LLM Gateway (LangServe)
+### 4.1 Streaming Architecture
 
-This is a standalone service (or a separate app in the repository) running on its own port (e.g., 8001).
-
+**API Layer (WebSocket)**
 ```python
-# gateway/app.py
-from fastapi import FastAPI
-from langchain.prompts import ChatPromptTemplate
-from langchain.chat_models import ChatOpenAI
-from langserve import add_routes
-from langfuse.callback import CallbackHandler
-
-app = FastAPI(title="LLM Gateway")
-
-# Initialize LangFuse Callback
-langfuse_handler = CallbackHandler()
-
-model = ChatOpenAI(
-    model="gpt-4", 
-    callbacks=[langfuse_handler] # Centralized monitoring
-)
-
-# Expose the model as a REST API
-add_routes(
-    app,
-    model,
-    path="/openai",
-)
+@app.websocket("/ws/{conversation_id}")
+async def websocket_endpoint(websocket: WebSocket, conversation_id: str):
+    await websocket.accept()
+    pubsub = redis_client.pubsub()
+    await pubsub.subscribe(f"conversation_{conversation_id}")
+    
+    async for message in pubsub.listen():
+        if message['type'] == 'message':
+            await websocket.send_text(message['data'])
 ```
 
-### 4.2 Temporal Activity Client (`RemoteRunnable`)
-
-The activities use `RemoteRunnable` to talk to the Gateway. This avoids writing a custom HTTP client.
-
+**LLM Call Activity**
 ```python
-# activities.py
-from langserve import RemoteRunnable
-from temporalio import activity
-
 @activity.defn
-async def llm_call_activity(messages: list):
-    # Connect to the Gateway
+async def llm_call_activity(messages: list, conversation_id: str):
     llm = RemoteRunnable("http://llm-gateway:8001/openai/")
+    full_response = ""
     
-    # Use it exactly like a local LangChain model
-    response = await llm.ainvoke(messages)
-    return response.content
+    # Stream from Gateway
+    async for chunk in llm.astream(messages):
+        content = chunk.content
+        full_response += content
+        # Publish to Redis
+        await redis_client.publish(f"conversation_{conversation_id}", content)
+        
+    return full_response
 ```
 
 ## 5. Execution Plan
 
 ### Phase 1: Foundation & Local Setup
-1.  **Docker Compose**: Define services: `temporal`, `postgres`, `llm-gateway`, `app`, `langfuse`.
-2.  **LLM Gateway**: Create a simple LangServe app exposing `ChatOpenAI` with `LangFuse` callbacks.
-3.  **Debug Client**: Create `static/index.html`.
+1.  **Docker Compose**: Add `redis` service.
+2.  **Project Skeleton**: Setup FastAPI with Redis client.
+3.  **LLM Gateway**: LangServe setup.
 
-### Phase 2: Basic Workflow
-4.  **Temporal Setup**: Connect FastAPI App to Temporal.
-5.  **Echo Workflow**: Create a workflow that uses `LLMCallActivity`.
-6.  **Activity Implementation**: Implement `LLMCallActivity` using `RemoteRunnable`.
+### Phase 2: Basic Workflow & Streaming
+4.  **Temporal Setup**: Connect App to Temporal.
+5.  **Streaming Pipeline**: Implement WebSocket -> Redis -> Activity loop.
+6.  **Echo Workflow**: Verify streaming with a dummy "slow echo" activity.
 
 ### Phase 3: Agent & Planning
 7.  **Integrate CrewAI**: Create `PlanningActivity`.
@@ -133,4 +119,4 @@ async def llm_call_activity(messages: list):
 
 ## 6. Next Steps
 *   Approve this refined design.
-*   Start Phase 1: Docker Compose & LLM Gateway.
+*   Start Phase 1: Docker Compose & Project Skeleton.
