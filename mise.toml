@@ -5,6 +5,6 @@ python = "3.10"
 "dev" = { run = "uvicorn app.main:app --reload", description = "Run the FastAPI app in development mode" }
 "docker:up" = { run = "docker compose up -d", description = "Start infrastructure" }
 "docker:down" = { run = "docker compose down", description = "Stop infrastructure" }
-"gateway:dev" = { run = "uvicorn llm_gateway.main:app --port 8001 --reload", description = "Run the LLM Gateway" }
+"gateway:dev" = { run = "mise run dev", dir = "llm_gateway", description = "Run the LLM Gateway" }
 "worker:dev" = { run = "python -m app.worker", description = "Run the Temporal Worker" }
-"install" = { run = "pip install -e .", description = "Install dependencies" }
+

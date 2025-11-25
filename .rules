@@ -5,3 +5,6 @@ Mise for Everything**: All project commands (running apps, starting infrastructu
 
 ** Verify **
 After every change, run it to verify it works.
+
+** Code Structure **
+Each sub project needs a `modules` folder for reusable code.

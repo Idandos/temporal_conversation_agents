@@ -1,0 +1,26 @@
+[project]
+name = "llm-gateway"
+version = "0.1.0"
+description = "Internal LLM Gateway Service"
+authors = [
+    {name = "Idan Hefetz", email = "idan@example.com"},
+]
+dependencies = [
+    "langchain",
+    "langserve[all]",
+    "fastapi",
+    "uvicorn",
+    "langchain-openai",
+    "python-dotenv",
+    "httpx",
+    "langchain-google-genai",
+]
+requires-python = ">=3.9"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["llm_gateway"]
+
