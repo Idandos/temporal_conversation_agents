@@ -1,0 +1,9 @@
+langchain
+langserve[all]
+fastapi
+uvicorn
+langchain-openai
+python-dotenv
+httpx
+langchain-google-genai
+pytest

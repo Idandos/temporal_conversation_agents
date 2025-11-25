@@ -1,10 +1,14 @@
 [tools]
 python = "3.10"
 
+[env]
+_.python.venv = { path = ".venv", create = true }
+
 [tasks]
 "dev" = { run = "uvicorn app.main:app --reload", description = "Run the FastAPI app in development mode" }
 "docker:up" = { run = "docker compose up -d", description = "Start infrastructure" }
 "docker:down" = { run = "docker compose down", description = "Stop infrastructure" }
-"gateway:dev" = { run = "mise run dev", dir = "llm_gateway", description = "Run the LLM Gateway" }
+"install:gateway" = { run = "pip install -e llm_gateway", description = "Install LLM Gateway in editable mode" }
+"test:gateway" = { run = "pytest llm_gateway/tests", description = "Run LLM Gateway tests" }
+"gateway:dev" = { run = "uvicorn llm_gateway.main:app --reload --port 8001", description = "Run the LLM Gateway locally" }
 "worker:dev" = { run = "python -m app.worker", description = "Run the Temporal Worker" }
-

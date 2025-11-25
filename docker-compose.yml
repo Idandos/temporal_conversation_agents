@@ -48,20 +48,19 @@ services:
     networks:
       - temporal-network
   # --- Application (Placeholders) ---
-  # llm-gateway:
-  #   build: ./llm_gateway
-  #   ports:
-  #     - "8001:8001"
-  #   environment:
-  #     - OPENAI_API_KEY=${OPENAI_API_KEY}
-  #     - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
-  #     - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
-  #     - LANGFUSE_HOST=${LANGFUSE_HOST}
-  #   depends_on:
-  #     - redis
-  #   networks:
-  #     - temporal-network
-
+  llm-gateway:
+    build: ./llm_gateway
+    ports:
+      - "8001:8001"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_HOST=${LANGFUSE_HOST}
+    depends_on:
+      - redis
+    networks:
+      - temporal-network
   # api:
   #   build: ./app
   #   ports:
