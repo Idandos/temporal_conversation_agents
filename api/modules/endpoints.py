@@ -24,7 +24,7 @@ async def start_conversation(request: CreateConversationRequest):
             "ConversationWorkflow",
             id=conversation_id,
             task_queue="conversation-task-queue",
-            args=[request.user_id, request.initial_message]
+            args=[request.user_id or "anonymous", request.initial_message or "Hello"]
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to start workflow: {str(e)}")
@@ -65,6 +65,7 @@ async def get_history(conversation_id: str):
         # Assuming history structure for now
         messages = [Message(**msg) for msg in history]
     except Exception as e:
+        print(f"Error querying history for {conversation_id}: {e}")
         raise HTTPException(status_code=404, detail=f"Conversation not found or error querying: {str(e)}")
 
     return ConversationHistoryResponse(conversation_id=conversation_id, messages=messages)

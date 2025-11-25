@@ -1,0 +1,13 @@
+temporalio
+langchain
+redis
+pydantic
+requests
+pytest
+pytest-asyncio
+langchain-openai
+langchain-community
+langserve
+fastapi
+httpx
+sse-starlette

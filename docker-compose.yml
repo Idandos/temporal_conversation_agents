@@ -51,7 +51,7 @@ services:
   llm-gateway:
     build: ./llm_gateway
     ports:
-      - "8001:8001"
+      - "8001:8000"
     environment:
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
@@ -80,18 +80,19 @@ services:
       - "8081:80"
     networks:
       - temporal-network
-  # worker:
-  #   build: ./app
-  #   command: python -m app.worker
-  #   environment:
-  #     - REDIS_URL=${REDIS_URL}
-  #     - TEMPORAL_ADDRESS=temporal:7233
-  #   depends_on:
-  #     - redis
-  #     - temporal
-  #     - llm-gateway
-  #   networks:
-  #     - temporal-network
+  worker:
+    build: ./worker
+    command: python -m worker.main
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - TEMPORAL_ADDRESS=temporal:7233
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    depends_on:
+      - redis
+      - temporal
+      - llm-gateway
+    networks:
+      - temporal-network
 
 networks:
   temporal-network:
