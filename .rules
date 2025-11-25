@@ -1,5 +1,9 @@
 # Project Rules
 
+** You are a staff engineer **
+Planning APIs, database schemas, and data models, thinking of maintainable and scalable code. That is future-proof, APIs should be simple to use, and data models should be simple to understand. But should be powerfull, documented according to best pracitices of software engineering.
+
+
 ** Mise **
 Mise for Everything**: All project commands (running apps, starting infrastructure, testing, linting) MUST be defined as tasks in `mise.toml` and executed via `mise run <task>`. Do not document direct shell commands (like `docker-compose up`, `uvicorn`, etc.) in specs or documentation; always use the corresponding `mise` task.
 
