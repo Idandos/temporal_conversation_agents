@@ -1,0 +1,95 @@
+version: '3.8'
+
+services:
+  # --- Infrastructure ---
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - temporal-network
+
+  postgres:
+    image: postgres:15
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    networks:
+      - temporal-network
+
+  temporal:
+    image: temporalio/auto-setup:latest
+    environment:
+      - DB=postgresql
+      - DB_PORT=5432
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PWD=${POSTGRES_PASSWORD}
+      - POSTGRES_SEEDS=postgres
+    ports:
+      - "7233:7233"
+      - "8233:8233"
+    depends_on:
+      - postgres
+    networks:
+      - temporal-network
+
+  temporal-ui:
+    image: temporalio/ui:latest
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+      - TEMPORAL_CORS_ORIGINS=http://localhost:3000
+    ports:
+      - "8080:8080"
+    depends_on:
+      - temporal
+    networks:
+      - temporal-network
+
+  # --- Application (Placeholders) ---
+  # llm-gateway:
+  #   build: ./llm_gateway
+  #   ports:
+  #     - "8001:8001"
+  #   environment:
+  #     - OPENAI_API_KEY=${OPENAI_API_KEY}
+  #     - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+  #     - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+  #     - LANGFUSE_HOST=${LANGFUSE_HOST}
+  #   depends_on:
+  #     - redis
+  #   networks:
+  #     - temporal-network
+
+  # api:
+  #   build: ./app
+  #   ports:
+  #     - "8000:8000"
+  #   environment:
+  #     - REDIS_URL=${REDIS_URL}
+  #     - TEMPORAL_ADDRESS=temporal:7233
+  #   depends_on:
+  #     - redis
+  #     - temporal
+  #     - llm-gateway
+  #   networks:
+  #     - temporal-network
+
+  # worker:
+  #   build: ./app
+  #   command: python -m app.worker
+  #   environment:
+  #     - REDIS_URL=${REDIS_URL}
+  #     - TEMPORAL_ADDRESS=temporal:7233
+  #   depends_on:
+  #     - redis
+  #     - temporal
+  #     - llm-gateway
+  #   networks:
+  #     - temporal-network
+
+networks:
+  temporal-network:
+    driver: bridge
