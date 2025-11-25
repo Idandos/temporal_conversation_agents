@@ -1,3 +1,7 @@
 # Project Rules
 
-1.  **Mise for Everything**: All project commands (running apps, starting infrastructure, testing, linting) MUST be defined as tasks in `mise.toml` and executed via `mise run <task>`. Do not document direct shell commands (like `docker-compose up`, `uvicorn`, etc.) in specs or documentation; always use the corresponding `mise` task.
+** Mise **
+Mise for Everything**: All project commands (running apps, starting infrastructure, testing, linting) MUST be defined as tasks in `mise.toml` and executed via `mise run <task>`. Do not document direct shell commands (like `docker-compose up`, `uvicorn`, etc.) in specs or documentation; always use the corresponding `mise` task.
+
+** Verify **
+After every change, run it to verify it works.

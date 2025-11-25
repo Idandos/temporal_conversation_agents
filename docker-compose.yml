@@ -23,7 +23,7 @@ services:
   temporal:
     image: temporalio/auto-setup:latest
     environment:
-      - DB=postgresql
+      - DB=postgres12
       - DB_PORT=5432
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PWD=${POSTGRES_PASSWORD}
@@ -47,7 +47,6 @@ services:
       - temporal
     networks:
       - temporal-network
-
   # --- Application (Placeholders) ---
   # llm-gateway:
   #   build: ./llm_gateway
