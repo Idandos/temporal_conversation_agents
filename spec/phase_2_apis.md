@@ -143,3 +143,15 @@ To successfully interact with this API, the client must:
     *   Listen for `token` events on the WebSocket and append them to the current AI response bubble.
     *   Handle `error` events gracefully (e.g., show a toast notification).
 5.  **Reconnection**: If the WebSocket disconnects, attempt to reconnect.
+
+## 7. API Tests
+*   **Objective**: Ensure all APIs (REST and WebSocket) are functioning correctly against the running Docker environment.
+*   **Scope**:
+    *   Test `POST /conversations` creates a workflow.
+    *   Test `POST /conversations/{id}/messages` signals the workflow.
+    *   Test `GET /conversations/{id}/history` retrieves history.
+    *   Test WebSocket connection and token streaming (mocked or real).
+*   **Implementation**:
+    *   Use `pytest` with `httpx` for async REST calls.
+    *   Use `websockets` library for testing WebSocket connections.
+    *   Tests should run against the `localhost` endpoints exposed by Docker Compose.
