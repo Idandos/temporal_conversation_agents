@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+redis
+temporalio
+pydantic
+websockets
+pytest
+httpx

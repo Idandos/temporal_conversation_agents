@@ -61,20 +61,19 @@ services:
       - redis
     networks:
       - temporal-network
-  # api:
-  #   build: ./app
-  #   ports:
-  #     - "8000:8000"
-  #   environment:
-  #     - REDIS_URL=${REDIS_URL}
-  #     - TEMPORAL_ADDRESS=temporal:7233
-  #   depends_on:
-  #     - redis
-  #     - temporal
-  #     - llm-gateway
-  #   networks:
-  #     - temporal-network
-
+  api:
+    build: ./api
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - TEMPORAL_ADDRESS=temporal:7233
+    depends_on:
+      - redis
+      - temporal
+      - llm-gateway
+    networks:
+      - temporal-network
   # worker:
   #   build: ./app
   #   command: python -m app.worker
