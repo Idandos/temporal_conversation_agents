@@ -12,3 +12,6 @@ After every change, run it to verify it works.
 
 ** Code Structure **
 Each sub project needs a `modules` folder for reusable code.
+
+** Testing **
+All APIs must have tests covering happy paths and error cases. Do not rely solely on health checks. Tests should run against the code (unit/integration) or running services.

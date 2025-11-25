@@ -15,3 +15,4 @@ _.python.venv = { path = ".venv", create = true }
 "install:api" = { run = "pip install -r api/requirements.txt", description = "Install API dependencies" }
 "test:api" = { run = "PYTHONPATH=. pytest api/tests", description = "Run API tests" }
 "api:dev" = { run = "uvicorn api.main:app --reload --port 8000", description = "Run the API service locally" }
+"ui:dev" = { run = "python -m http.server 8081 --directory client", description = "Run the UI client locally" }

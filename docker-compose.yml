@@ -74,6 +74,12 @@ services:
       - llm-gateway
     networks:
       - temporal-network
+  ui:
+    build: ./client
+    ports:
+      - "8081:80"
+    networks:
+      - temporal-network
   # worker:
   #   build: ./app
   #   command: python -m app.worker
