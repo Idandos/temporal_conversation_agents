@@ -52,6 +52,8 @@ services:
     build: ./llm_gateway
     ports:
       - "8001:8000"
+    volumes:
+      - ./llm_gateway:/app
     environment:
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
@@ -65,6 +67,8 @@ services:
     build: ./api
     ports:
       - "8000:8000"
+    volumes:
+      - ./api:/app/api
     environment:
       - REDIS_URL=redis://redis:6379
       - TEMPORAL_ADDRESS=temporal:7233
@@ -78,11 +82,15 @@ services:
     build: ./client
     ports:
       - "8081:80"
+    volumes:
+      - ./client:/usr/share/nginx/html
     networks:
       - temporal-network
   worker:
     build: ./worker
     command: python -m worker.main
+    volumes:
+      - ./worker:/app/worker
     environment:
       - REDIS_URL=redis://redis:6379
       - TEMPORAL_ADDRESS=temporal:7233

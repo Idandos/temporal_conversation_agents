@@ -26,7 +26,11 @@ def _get_model(config: RunnableConfig) -> BaseChatModel:
     else:
         return ChatOpenAI(model=model_name)
 
-def _get_chain(input_dict: Dict[str, Any], config: RunnableConfig) -> Any:
+from typing import Any, Dict, List, Union, AsyncIterator
+
+# ... imports ...
+
+async def _get_chain(input_dict: Dict[str, Any], config: RunnableConfig) -> AsyncIterator[str]:
     """
     Create a chain dynamically based on input.
     Supports both 'topic' (simple prompt) and 'messages' (chat history).
@@ -43,7 +47,8 @@ def _get_chain(input_dict: Dict[str, Any], config: RunnableConfig) -> Any:
         prompt = ChatPromptTemplate.from_template("{topic}")
     
     chain = prompt | model | StrOutputParser()
-    return chain.invoke(input_dict, config)
+    async for chunk in chain.astream(input_dict, config):
+        yield chunk
 
 # Expose as a RunnableLambda to allow runtime configuration
 chain = RunnableLambda(_get_chain)

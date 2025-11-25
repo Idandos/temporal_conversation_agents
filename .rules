@@ -14,4 +14,7 @@ After every change, run it to verify it works.
 Each sub project needs a `modules` folder for reusable code.
 
 ** Testing **
-All APIs must have tests covering happy paths and error cases. Do not rely solely on health checks. Tests should run against the code (unit/integration) or running services.
+All APIs must have tests covering happy paths and error cases. Tests should run against the running services. not just unit tests.
+
+** No Fallbacks **
+Do not use fallbacks in the code. If something fails, fail fast and let the user know what went wrong.
