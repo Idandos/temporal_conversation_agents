@@ -11,3 +11,5 @@ langserve
 fastapi
 httpx
 sse-starlette
+crewai
+psycopg2-binary

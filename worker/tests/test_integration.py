@@ -29,7 +29,7 @@ def test_full_conversation_flow():
         time.sleep(2)
         response = requests.get(f"{API_URL}/conversations/{conversation_id}/history")
         assert response.status_code == 200
-        history = response.json()["history"]
+        history = response.json()["messages"]
         
         # Check if we have the AI response
         if len(history) >= 2:

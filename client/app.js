@@ -63,9 +63,12 @@ function connectWebSocket(conversationId) {
 
     ws = new WebSocket(`${WS_BASE_URL}/ws/${conversationId}`);
 
+    const statusDot = statusIndicator.querySelector('.status-dot');
+    const statusText = statusIndicator.querySelector('.status-text');
+
     ws.onopen = () => {
-        statusIndicator.textContent = 'Connected';
-        statusIndicator.className = 'status connected';
+        if (statusText) statusText.textContent = 'Connected';
+        if (statusDot) statusDot.classList.add('connected');
     };
 
     ws.onmessage = (event) => {
@@ -78,14 +81,14 @@ function connectWebSocket(conversationId) {
     };
 
     ws.onclose = () => {
-        statusIndicator.textContent = 'Disconnected';
-        statusIndicator.className = 'status disconnected';
+        if (statusText) statusText.textContent = 'Disconnected';
+        if (statusDot) statusDot.classList.remove('connected');
     };
 
     ws.onerror = (error) => {
         console.error('WebSocket error:', error);
-        statusIndicator.textContent = 'Error';
-        statusIndicator.className = 'status disconnected';
+        if (statusText) statusText.textContent = 'Error';
+        if (statusDot) statusDot.classList.remove('connected');
     };
 }
 
@@ -99,6 +102,36 @@ function handleWebSocketMessage(message) {
         const contentSpan = currentAiMessageDiv.querySelector('.content');
         contentSpan.textContent += message.payload.content;
         scrollToBottom();
+    } else if (message.type === 'reasoning') {
+        // Handle reasoning events
+        if (!currentAiMessageDiv) {
+            currentAiMessageDiv = createMessageBubble('ai');
+        }
+
+        let reasoningContainer = currentAiMessageDiv.querySelector('.reasoning-container');
+        if (!reasoningContainer) {
+            reasoningContainer = document.createElement('div');
+            reasoningContainer.className = 'reasoning-container';
+            reasoningContainer.style.fontSize = '0.8em';
+            reasoningContainer.style.color = '#666';
+            reasoningContainer.style.borderLeft = '2px solid #ccc';
+            reasoningContainer.style.paddingLeft = '8px';
+            reasoningContainer.style.marginBottom = '8px';
+            reasoningContainer.style.fontStyle = 'italic';
+
+            // Insert before content
+            const contentSpan = currentAiMessageDiv.querySelector('.content');
+            currentAiMessageDiv.insertBefore(reasoningContainer, contentSpan);
+        }
+
+        const step = message.payload.step;
+        const details = message.payload.details;
+
+        const line = document.createElement('div');
+        line.textContent = `[${step}] ${details}`;
+        reasoningContainer.appendChild(line);
+        scrollToBottom();
+
     } else if (message.type === 'error') {
         appendSystemMessage(`Error: ${message.payload.message}`);
     }

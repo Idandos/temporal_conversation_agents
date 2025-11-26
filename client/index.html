@@ -1,33 +1,71 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Temporal Conversation Agent</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 </head>
+
 <body>
-    <div class="container">
-        <header>
-            <h1>Temporal Agent</h1>
-            <button id="new-chat-btn">New Conversation</button>
-        </header>
-        
-        <div id="chat-area" class="chat-area">
-            <div class="welcome-message">
-                <p>Click "New Conversation" to start.</p>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-icon">T</div>
+                <div class="app-title">Temporal Agent</div>
             </div>
-        </div>
-        
-        <div class="input-area">
-            <div class="input-wrapper">
-                <input type="text" id="message-input" placeholder="Type a message..." disabled>
-                <button id="send-btn" disabled>Send</button>
+
+            <button id="new-chat-btn">
+                <span>+</span> New Chat
+            </button>
+
+            <div class="history-list">
+                <!-- History items will go here -->
+                <div class="history-item">Previous Chat 1</div>
+                <div class="history-item">Previous Chat 2</div>
             </div>
-            <div id="status-indicator" class="status disconnected">Disconnected</div>
-        </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="chat-header">
+                <div class="chat-title">Current Conversation</div>
+                <div id="status-indicator" class="chat-status">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Disconnected</span>
+                </div>
+            </header>
+
+            <div id="chat-area" class="chat-area">
+                <div class="welcome-message">
+                    <div class="welcome-icon">✨</div>
+                    <h2>How can I help you today?</h2>
+                    <p>Start a new conversation to begin.</p>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <input type="text" id="message-input" placeholder="Type a message..." disabled>
+                    <button id="send-btn" disabled>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </main>
     </div>
 
     <script src="app.js"></script>
 </body>
+
 </html>

@@ -39,8 +39,8 @@ worker/
 *   Connects to the Temporal Server.
 *   Registers `ConversationWorkflow`.
 *   Registers `LLMCallActivity`.
-*   Registers `ToolCallActivity` (Placeholder/Basic implementation).
-*   Registers `PlanningActivity` (Placeholder/Basic implementation).
+*   Registers `ToolCallActivity`
+*   Registers `PlanningActivity`
 *   Starts listening on the task queue `conversation-task-queue`.
 
 ### 3.2 Conversation Workflow (`worker/workflows/conversation_workflow.py`)

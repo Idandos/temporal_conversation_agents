@@ -97,29 +97,3 @@ async def llm_call_activity(messages: list, conversation_id: str):
     return full_response
 ```
 
-## 5. Execution Plan
-
-### Phase 0: Tooling & Environment
-1.  **Mise Setup**: Configure `mise.toml` for task management and consistent environment scripts.
-
-### Phase 1: Foundation & Local Setup
-1.  **Docker Compose**: Add `redis` service.
-2.  **Project Skeleton**: Setup FastAPI with Redis client.
-3.  **LLM Gateway**: LangServe setup.
-
-### Phase 2: Basic Workflow & Streaming
-4.  **Temporal Setup**: Connect App to Temporal.
-5.  **Streaming Pipeline**: Implement WebSocket -> Redis -> Activity loop.
-6.  **Echo Workflow**: Verify streaming with a dummy "slow echo" activity.
-
-### Phase 3: Agent & Planning
-7.  **Integrate CrewAI**: Create `PlanningActivity`.
-8.  **Context Loop**: Implement the Plan -> Act -> Update loop.
-
-### Phase 4: Tools & Monitoring
-9.  **Postgres Tool**: Implement `PostgresQueryActivity`.
-10. **Observability**: Verify traces in LangFuse.
-
-## 6. Next Steps
-*   Approve this refined design.
-*   Start Phase 1: Docker Compose & Project Skeleton.

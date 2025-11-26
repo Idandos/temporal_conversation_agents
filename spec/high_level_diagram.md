@@ -1,3 +1,4 @@
+```mermaid
 graph TD
     User[User] --> Client[Browser / Debug Client]
     
@@ -34,18 +35,21 @@ graph TD
     Workflow --> ToolAct
     
     subgraph "Internal Services"
-        Gateway[LLM Gateway (LangServe)]
+        Gateway[LLM Gateway - LangServe]
     end
     
     PlanAct -- "4. Reason" --> Gateway
+    PlanAct -- "Reasoning Stream" --> Redis
     LLMAct -- "5. Generate" --> Gateway
     LLMAct -- "7. Publish Tokens" --> Redis
     ToolAct -- "Execute" --> Postgres
+    ToolAct -- "Reasoning Stream" --> Redis
     
     subgraph "External / Monitoring"
-        OpenAI[External LLM (e.g. GPT-4)]
+        OpenAI[External LLM e.g. GPT-4]
         LangFuse[LangFuse]
     end
     
     Gateway -- "6. Call LLM" --> OpenAI
     Gateway -- "Trace" --> LangFuse
+```

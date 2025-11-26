@@ -56,62 +56,64 @@ class ConversationWorkflow:
             
             # Check if the last message is from the user or a tool, if so, we need to respond
             if self.messages and self.messages[-1]["role"] in ["user", "tool"]:
-                # 1. Planning (Placeholder)
-                plan = await workflow.execute_activity(
-                    "planning_activity",
-                    self.messages,
-                    start_to_close_timeout=timedelta(seconds=10),
-                    retry_policy=RetryPolicy(maximum_attempts=3)
-                )
+                conversation_id = workflow.info().workflow_id
                 
-                # 2. Execution based on plan
-                if plan.get("action") == "call_llm":
-                    # We use the workflow ID as conversation_id
-                    conversation_id = workflow.info().workflow_id
-                    response_content = await workflow.execute_activity(
-                        "llm_call_activity",
+                # Max turns to prevent infinite loops
+                for _ in range(5):
+                    # 1. Planning
+                    plan = await workflow.execute_activity(
+                        "planning_activity",
                         args=[self.messages, conversation_id],
-                        start_to_close_timeout=timedelta(minutes=2),
-                        retry_policy=RetryPolicy(maximum_attempts=3)
-                    )
-                    # Add AI response to history
-                    self.messages.append({
-                        "role": "ai", 
-                        "content": response_content,
-                        "timestamp": workflow.now().isoformat()
-                    })
-                
-                elif plan.get("action") == "call_tool":
-                    tool_name = plan.get("tool_name")
-                    tool_args = plan.get("tool_args", {})
-                    
-                    tool_output = await workflow.execute_activity(
-                        "tool_call_activity",
-                        args=[tool_name, tool_args],
-                        start_to_close_timeout=timedelta(seconds=30),
+                        start_to_close_timeout=timedelta(minutes=1),
                         retry_policy=RetryPolicy(maximum_attempts=3)
                     )
                     
-                    # Add tool output to history
-                    self.messages.append({
-                        "role": "tool",
-                        "content": tool_output,
-                        "timestamp": workflow.now().isoformat()
-                    })
+                    action = plan.get("action")
                     
-                    # Loop back to process_queue to let the planner/LLM see the tool output
-                    # The while True loop will continue, and we'll check the queue (empty) 
-                    # and then hit the "last message is user OR tool" check logic.
-                    # Wait, we need to ensure we re-enter the planning phase.
-                    # The condition `if self.messages and self.messages[-1]["role"] == "user":` needs to be broader.
-                    continue
+                    # 2. Execution based on plan
+                    if action == "respond":
+                        response_content = await workflow.execute_activity(
+                            "llm_call_activity",
+                            args=[self.messages, conversation_id],
+                            start_to_close_timeout=timedelta(minutes=2),
+                            retry_policy=RetryPolicy(maximum_attempts=3)
+                        )
+                        # Add AI response to history
+                        self.messages.append({
+                            "role": "ai", 
+                            "content": response_content,
+                            "timestamp": workflow.now().isoformat()
+                        })
+                        # Done with this turn
+                        break
+                    
+                    elif action == "tool_call":
+                        tool_name = plan.get("tool_name")
+                        tool_args = plan.get("tool_args", {})
+                        
+                        tool_output = await workflow.execute_activity(
+                            "tool_call_activity",
+                            args=[tool_name, tool_args],
+                            start_to_close_timeout=timedelta(minutes=1),
+                            retry_policy=RetryPolicy(maximum_attempts=3)
+                        )
+                        
+                        # Add tool output to history
+                        self.messages.append({
+                            "role": "tool",
+                            "content": tool_output,
+                            "timestamp": workflow.now().isoformat()
+                        })
+                        
+                        # Loop continues to next iteration (Planning again)
+                        continue
+                    
+                    else:
+                        workflow.logger.error(f"Unknown plan action: {action}")
+                        break
 
             else:
                 # No more messages to process or last message was AI
-                # If the last message was "tool", we SHOULD continue to planning.
-                if self.messages and self.messages[-1]["role"] == "tool":
-                     # Go back to planning
-                     continue
                 break
 
     @workflow.signal(name="NewMessage")
