@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends
+from sqlalchemy.orm import Session
 from api.modules.models import (
     CreateConversationRequest,
     ConversationResponse,
@@ -10,13 +11,24 @@ from api.modules.models import (
     Message
 )
 from api.modules.temporal_client import get_temporal_client
+from api.modules.db import get_db, Conversation
 
 router = APIRouter()
 
 @router.post("/conversations", response_model=ConversationResponse, status_code=status.HTTP_201_CREATED)
-async def start_conversation(request: CreateConversationRequest):
+async def start_conversation(request: CreateConversationRequest, db: Session = Depends(get_db)):
     conversation_id = str(uuid.uuid4())
     client = await get_temporal_client()
+    
+    # Save to DB
+    db_conversation = Conversation(
+        id=conversation_id,
+        user_id=request.user_id,
+        title="New Conversation"
+    )
+    db.add(db_conversation)
+    db.commit()
+    db.refresh(db_conversation)
     
     # Start the workflow
     try:
@@ -32,8 +44,21 @@ async def start_conversation(request: CreateConversationRequest):
     return ConversationResponse(
         conversation_id=conversation_id,
         status="active",
-        created_at=datetime.now()
+        created_at=db_conversation.created_at,
+        title=db_conversation.title
     )
+
+@router.get("/conversations", response_model=list[ConversationResponse])
+async def list_conversations(db: Session = Depends(get_db)):
+    conversations = db.query(Conversation).order_by(Conversation.created_at.desc()).all()
+    return [
+        ConversationResponse(
+            conversation_id=c.id,
+            status="active",
+            created_at=c.created_at,
+            title=c.title
+        ) for c in conversations
+    ]
 
 @router.post("/conversations/{conversation_id}/messages", response_model=MessageResponse, status_code=status.HTTP_202_ACCEPTED)
 async def send_message(conversation_id: str, request: SendMessageRequest):

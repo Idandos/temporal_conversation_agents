@@ -26,7 +26,10 @@ async def websocket_endpoint(websocket: WebSocket, conversation_id: str):
                 try:
                     inner_data = json.loads(data)
                     # We expect inner_data to be {"type": "token", "content": "..."}
-                    if isinstance(inner_data, dict) and "content" in inner_data:
+                    if isinstance(inner_data, dict) and "type" in inner_data:
+                        # If the message already has a type (e.g. reasoning, tool, error), pass it through
+                        payload = inner_data
+                    elif isinstance(inner_data, dict) and "content" in inner_data:
                         content = inner_data["content"]
                         payload = {
                             "type": "token",

@@ -84,6 +84,16 @@ class ConversationWorkflow:
                             "content": response_content,
                             "timestamp": workflow.now().isoformat()
                         })
+                        
+                        # Generate Title if it's the first turn (User + AI = 2 messages)
+                        if len(self.messages) == 2:
+                            await workflow.execute_activity(
+                                "generate_conversation_title",
+                                args=[self.messages, conversation_id],
+                                start_to_close_timeout=timedelta(minutes=1),
+                                retry_policy=RetryPolicy(maximum_attempts=3)
+                            )
+
                         # Done with this turn
                         break
                     

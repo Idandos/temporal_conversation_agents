@@ -1,7 +1,7 @@
 from temporalio import activity
 import psycopg2
 from psycopg2.extras import RealDictCursor
-from langchain_openai import ChatOpenAI
+from langserve import RemoteRunnable
 from langchain_core.prompts import ChatPromptTemplate
 from worker.config import config
 import json
@@ -61,23 +61,46 @@ class PostgresManager:
         finally:
             conn.close()
 
+import redis.asyncio as redis
+
 class ToolCallActivity:
     def __init__(self):
         self.db_manager = PostgresManager()
-        self.llm = ChatOpenAI(
-            model="gpt-4",
-            base_url=f"{config.LLM_GATEWAY_URL}/openai/v1",
-            api_key="sk-no-key-required"
-        )
+        self.llm = RemoteRunnable(config.LLM_GATEWAY_URL)
+        self.redis_client = redis.from_url(config.REDIS_URL)
 
     @activity.defn
     async def tool_call_activity(self, tool_name: str, tool_args: dict) -> str:
         activity.logger.info(f"Executing tool: {tool_name} with args: {tool_args}")
+        conversation_id = activity.info().workflow_id
+        
+        await self.redis_client.publish(
+            f"conversation_{conversation_id}",
+            json.dumps({
+                "type": "reasoning",
+                "payload": {
+                    "step": "Tool Call",
+                    "details": f"Executing {tool_name}..."
+                }
+            })
+        )
         
         if tool_name == "PostgresQuery":
-            return await self._handle_postgres_query(tool_args)
+            result = await self._handle_postgres_query(tool_args)
         else:
-            return f"Error: Tool {tool_name} not found."
+            result = f"Error: Tool {tool_name} not found."
+            
+        await self.redis_client.publish(
+            f"conversation_{conversation_id}",
+            json.dumps({
+                "type": "reasoning",
+                "payload": {
+                    "step": "Tool Result",
+                    "details": f"Got result length: {len(result)}"
+                }
+            })
+        )
+        return result
 
     async def _handle_postgres_query(self, args: dict) -> str:
         user_query = args.get("query")
@@ -110,7 +133,8 @@ class ToolCallActivity:
         
         chain = prompt | self.llm
         sql_response = await chain.ainvoke({"schemas": json.dumps(schemas, indent=2), "user_query": user_query})
-        sql = sql_response.content.strip().replace("```sql", "").replace("```", "")
+        # RemoteRunnable returns the string content directly
+        sql = sql_response.strip().replace("```sql", "").replace("```", "")
         
         activity.logger.info(f"Generated SQL: {sql}")
         

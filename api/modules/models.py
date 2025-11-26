@@ -10,6 +10,7 @@ class ConversationResponse(BaseModel):
     conversation_id: str
     status: str
     created_at: datetime
+    title: Optional[str] = None
 
 class SendMessageRequest(BaseModel):
     content: str

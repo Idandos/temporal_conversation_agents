@@ -37,6 +37,7 @@ async function startNewConversation() {
 
         const data = await response.json();
         currentConversationId = data.conversation_id;
+        loadConversations();
 
         // Clear chat area
         chatArea.innerHTML = '';
@@ -55,6 +56,71 @@ async function startNewConversation() {
         alert('Failed to start conversation. Is the API running?');
     }
 }
+
+async function loadConversations() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/conversations`);
+        if (response.ok) {
+            const conversations = await response.json();
+            const historyList = document.querySelector('.history-list');
+            historyList.innerHTML = '';
+            conversations.forEach(conv => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                item.textContent = conv.title || 'New Chat';
+                if (conv.conversation_id === currentConversationId) {
+                    item.classList.add('active');
+                }
+                item.onclick = () => loadConversation(conv.conversation_id);
+                historyList.appendChild(item);
+            });
+        }
+    } catch (e) {
+        console.error("Failed to load conversations", e);
+    }
+}
+
+async function loadConversation(conversationId) {
+    if (currentConversationId === conversationId) return;
+
+    currentConversationId = conversationId;
+
+    // Update UI active state
+    document.querySelectorAll('.history-item').forEach(item => {
+        item.classList.remove('active');
+        // Simple check, in real app use ID
+        if (item.textContent === (conversationId)) item.classList.add('active');
+    });
+
+    // Clear chat area
+    chatArea.innerHTML = '';
+
+    // Fetch history
+    try {
+        const response = await fetch(`${API_BASE_URL}/conversations/${conversationId}/history`);
+        if (response.ok) {
+            const data = await response.json();
+            data.messages.forEach(msg => {
+                if (msg.role === 'user' || msg.role === 'ai') {
+                    appendMessage(msg.role, msg.content);
+                }
+            });
+        }
+    } catch (e) {
+        console.error("Failed to load history", e);
+    }
+
+    // Connect WebSocket
+    connectWebSocket(currentConversationId);
+
+    // Enable input
+    messageInput.disabled = false;
+    sendBtn.disabled = false;
+    messageInput.focus();
+}
+
+// Load conversations on start
+loadConversations();
 
 function connectWebSocket(conversationId) {
     if (ws) {
@@ -112,12 +178,52 @@ function handleWebSocketMessage(message) {
         if (!reasoningContainer) {
             reasoningContainer = document.createElement('div');
             reasoningContainer.className = 'reasoning-container';
-            reasoningContainer.style.fontSize = '0.8em';
-            reasoningContainer.style.color = '#666';
-            reasoningContainer.style.borderLeft = '2px solid #ccc';
-            reasoningContainer.style.paddingLeft = '8px';
-            reasoningContainer.style.marginBottom = '8px';
-            reasoningContainer.style.fontStyle = 'italic';
+            // Styling for the container
+            Object.assign(reasoningContainer.style, {
+                fontSize: '0.85em',
+                color: '#555',
+                backgroundColor: '#f9f9f9',
+                border: '1px solid #e0e0e0',
+                borderRadius: '6px',
+                padding: '8px',
+                marginBottom: '10px',
+                cursor: 'pointer',
+                position: 'relative',
+                transition: 'all 0.2s ease'
+            });
+
+            // Latest thought element
+            const latestThought = document.createElement('div');
+            latestThought.className = 'reasoning-latest';
+            latestThought.style.display = 'flex';
+            latestThought.style.alignItems = 'center';
+            latestThought.style.gap = '8px';
+            latestThought.innerHTML = '<span>🤔 Thinking...</span>';
+            reasoningContainer.appendChild(latestThought);
+
+            // Full history element (hidden by default)
+            const historyDiv = document.createElement('div');
+            historyDiv.className = 'reasoning-history';
+            Object.assign(historyDiv.style, {
+                display: 'none',
+                marginTop: '8px',
+                paddingTop: '8px',
+                borderTop: '1px solid #eee',
+                maxHeight: '200px',
+                overflowY: 'auto',
+                whiteSpace: 'pre-wrap'
+            });
+            reasoningContainer.appendChild(historyDiv);
+
+            // Hover effects
+            reasoningContainer.addEventListener('mouseenter', () => {
+                historyDiv.style.display = 'block';
+                reasoningContainer.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+            });
+            reasoningContainer.addEventListener('mouseleave', () => {
+                historyDiv.style.display = 'none';
+                reasoningContainer.style.boxShadow = 'none';
+            });
 
             // Insert before content
             const contentSpan = currentAiMessageDiv.querySelector('.content');
@@ -126,10 +232,22 @@ function handleWebSocketMessage(message) {
 
         const step = message.payload.step;
         const details = message.payload.details;
+        const timestamp = new Date().toLocaleTimeString();
 
+        // Update latest
+        const latestThought = reasoningContainer.querySelector('.reasoning-latest');
+        latestThought.innerHTML = `<span style="font-weight:600">[${step}]</span> <span>${details}</span>`;
+
+        // Append to history
+        const historyDiv = reasoningContainer.querySelector('.reasoning-history');
         const line = document.createElement('div');
-        line.textContent = `[${step}] ${details}`;
-        reasoningContainer.appendChild(line);
+        line.style.marginBottom = '4px';
+        line.innerHTML = `<span style="color:#888; font-size:0.9em">${timestamp}</span> <strong>[${step}]</strong> ${details}`;
+        historyDiv.appendChild(line);
+
+        // Auto-scroll history
+        historyDiv.scrollTop = historyDiv.scrollHeight;
+
         scrollToBottom();
 
     } else if (message.type === 'error') {

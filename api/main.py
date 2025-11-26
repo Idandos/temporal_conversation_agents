@@ -3,7 +3,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.modules.endpoints import router as api_router
 from api.modules.websocket import websocket_endpoint
 
+from api.modules.db import init_db
+
 app = FastAPI(title="Temporal Conversation Agent API")
+
+@app.on_event("startup")
+def on_startup():
+    init_db()
 
 app.add_middleware(
     CORSMiddleware,
