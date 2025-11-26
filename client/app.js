@@ -10,6 +10,7 @@ const statusIndicator = document.getElementById('status-indicator');
 let currentConversationId = null;
 let ws = null;
 let currentAiMessageDiv = null;
+let currentReasoningDiv = null;
 
 // Event Listeners
 newChatBtn.addEventListener('click', startNewConversation);
@@ -41,6 +42,8 @@ async function startNewConversation() {
 
         // Clear chat area
         chatArea.innerHTML = '';
+        currentAiMessageDiv = null;
+        currentReasoningDiv = null;
         appendSystemMessage('Conversation started.');
 
         // Connect WebSocket
@@ -94,6 +97,8 @@ async function loadConversation(conversationId) {
 
     // Clear chat area
     chatArea.innerHTML = '';
+    currentAiMessageDiv = null;
+    currentReasoningDiv = null;
 
     // Fetch history
     try {
@@ -170,26 +175,24 @@ function handleWebSocketMessage(message) {
         scrollToBottom();
     } else if (message.type === 'reasoning') {
         // Handle reasoning events
-        if (!currentAiMessageDiv) {
-            currentAiMessageDiv = createMessageBubble('ai');
-        }
-
-        let reasoningContainer = currentAiMessageDiv.querySelector('.reasoning-container');
-        if (!reasoningContainer) {
-            reasoningContainer = document.createElement('div');
-            reasoningContainer.className = 'reasoning-container';
+        if (!currentReasoningDiv) {
+            currentReasoningDiv = document.createElement('div');
+            currentReasoningDiv.className = 'reasoning-container';
             // Styling for the container
-            Object.assign(reasoningContainer.style, {
+            Object.assign(currentReasoningDiv.style, {
                 fontSize: '0.85em',
-                color: '#555',
-                backgroundColor: '#f9f9f9',
-                border: '1px solid #e0e0e0',
+                color: '#e0e0e0',
+                backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
                 borderRadius: '6px',
                 padding: '8px',
                 marginBottom: '10px',
                 cursor: 'pointer',
                 position: 'relative',
-                transition: 'all 0.2s ease'
+                transition: 'all 0.2s ease',
+                marginLeft: '10px',
+                marginRight: '10px',
+                maxWidth: '80%'
             });
 
             // Latest thought element
@@ -199,7 +202,7 @@ function handleWebSocketMessage(message) {
             latestThought.style.alignItems = 'center';
             latestThought.style.gap = '8px';
             latestThought.innerHTML = '<span>🤔 Thinking...</span>';
-            reasoningContainer.appendChild(latestThought);
+            currentReasoningDiv.appendChild(latestThought);
 
             // Full history element (hidden by default)
             const historyDiv = document.createElement('div');
@@ -213,21 +216,20 @@ function handleWebSocketMessage(message) {
                 overflowY: 'auto',
                 whiteSpace: 'pre-wrap'
             });
-            reasoningContainer.appendChild(historyDiv);
+            currentReasoningDiv.appendChild(historyDiv);
 
             // Hover effects
-            reasoningContainer.addEventListener('mouseenter', () => {
+            currentReasoningDiv.addEventListener('mouseenter', () => {
                 historyDiv.style.display = 'block';
-                reasoningContainer.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+                currentReasoningDiv.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
             });
-            reasoningContainer.addEventListener('mouseleave', () => {
+            currentReasoningDiv.addEventListener('mouseleave', () => {
                 historyDiv.style.display = 'none';
-                reasoningContainer.style.boxShadow = 'none';
+                currentReasoningDiv.style.boxShadow = 'none';
             });
 
-            // Insert before content
-            const contentSpan = currentAiMessageDiv.querySelector('.content');
-            currentAiMessageDiv.insertBefore(reasoningContainer, contentSpan);
+            // Append to chat area directly
+            chatArea.appendChild(currentReasoningDiv);
         }
 
         const step = message.payload.step;
@@ -235,11 +237,11 @@ function handleWebSocketMessage(message) {
         const timestamp = new Date().toLocaleTimeString();
 
         // Update latest
-        const latestThought = reasoningContainer.querySelector('.reasoning-latest');
+        const latestThought = currentReasoningDiv.querySelector('.reasoning-latest');
         latestThought.innerHTML = `<span style="font-weight:600">[${step}]</span> <span>${details}</span>`;
 
         // Append to history
-        const historyDiv = reasoningContainer.querySelector('.reasoning-history');
+        const historyDiv = currentReasoningDiv.querySelector('.reasoning-history');
         const line = document.createElement('div');
         line.style.marginBottom = '4px';
         line.innerHTML = `<span style="color:#888; font-size:0.9em">${timestamp}</span> <strong>[${step}]</strong> ${details}`;
@@ -252,8 +254,17 @@ function handleWebSocketMessage(message) {
 
     } else if (message.type === 'error') {
         appendSystemMessage(`Error: ${message.payload.message}`);
+    } else if (message.type === 'title_update') {
+        const newTitle = message.payload.title;
+        // Update sidebar
+        document.querySelectorAll('.history-item').forEach(item => {
+            if (item.classList.contains('active')) {
+                item.textContent = newTitle;
+            }
+        });
+        // Also reload conversations to ensure consistency
+        loadConversations();
     }
-    // Handle other types like 'tool_start' if needed
 }
 
 async function sendMessage() {
@@ -266,6 +277,7 @@ async function sendMessage() {
 
     // Reset AI bubble for next response
     currentAiMessageDiv = null;
+    currentReasoningDiv = null;
 
     try {
         const response = await fetch(`${API_BASE_URL}/conversations/${currentConversationId}/messages`, {

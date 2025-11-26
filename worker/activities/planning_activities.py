@@ -104,13 +104,18 @@ class PlanningActivity:
             }
 
         # Publish reasoning result
+        # Publish reasoning result
+        details = f"Decided to {plan.get('action')} ({plan.get('reasoning')})"
+        if plan.get("action") == "tool_call":
+            details += f" using {plan.get('tool_name')} with args {plan.get('tool_args')}"
+
         await self.redis_client.publish(
             f"conversation_{conversation_id}",
             json.dumps({
                 "type": "reasoning",
                 "payload": {
                     "step": "Decision",
-                    "details": f"Decided to {plan.get('action')} ({plan.get('reasoning')})"
+                    "details": details
                 }
             })
         )

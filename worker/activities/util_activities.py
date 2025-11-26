@@ -4,10 +4,14 @@ from langchain_core.prompts import ChatPromptTemplate
 from worker.config import config
 import psycopg2
 
+import json
+import redis.asyncio as redis
+
 class UtilActivities:
     def __init__(self):
         self.llm = RemoteRunnable(config.LLM_GATEWAY_URL)
         self.conn_url = config.POSTGRES_URL
+        self.redis_client = redis.from_url(config.REDIS_URL)
 
     @activity.defn
     async def generate_conversation_title(self, messages: list, conversation_id: str) -> str:
@@ -35,5 +39,16 @@ class UtilActivities:
             conn.commit()
         finally:
             conn.close()
+            
+        # 3. Publish update
+        await self.redis_client.publish(
+            f"conversation_{conversation_id}",
+            json.dumps({
+                "type": "title_update",
+                "payload": {
+                    "title": title
+                }
+            })
+        )
             
         return title

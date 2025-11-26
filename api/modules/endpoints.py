@@ -36,7 +36,7 @@ async def start_conversation(request: CreateConversationRequest, db: Session = D
             "ConversationWorkflow",
             id=conversation_id,
             task_queue="conversation-task-queue",
-            args=[request.user_id or "anonymous", request.initial_message or "Hello"]
+            args=[request.user_id or "anonymous", request.initial_message]
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to start workflow: {str(e)}")

@@ -12,22 +12,25 @@ class ConversationWorkflow:
         self.messages = []
         self.queue = asyncio.Queue()
         self._exit = False
+        self.title_generated = False
 
     @workflow.run
     async def run(self, user_id: str, initial_message: str) -> list:
         workflow.logger.info(f"Workflow started for user {user_id}")
         
-        # Initialize with the first message
-        self.messages = [
-            {
-                "role": "user", 
-                "content": initial_message, 
-                "timestamp": workflow.now().isoformat()
-            }
-        ]
-        
-        # Trigger initial processing
-        await self.process_queue()
+        # Initialize with the first message if provided
+        if initial_message:
+            self.messages = [
+                {
+                    "role": "user", 
+                    "content": initial_message, 
+                    "timestamp": workflow.now().isoformat()
+                }
+            ]
+            # Trigger initial processing
+            await self.process_queue()
+        else:
+            self.messages = []
         
         while not self._exit:
             await workflow.wait_condition(lambda: not self.queue.empty() or self._exit)
@@ -70,11 +73,23 @@ class ConversationWorkflow:
                     
                     action = plan.get("action")
                     
+                    # Persist reasoning
+                    details = f"Decided to {action} ({plan.get('reasoning')})"
+                    if action == "tool_call":
+                        details += f" using {plan.get('tool_name')} with args {plan.get('tool_args')}"
+                    
+                    self.messages.append({
+                        "role": "reasoning",
+                        "content": details,
+                        "timestamp": workflow.now().isoformat()
+                    })
+                    
                     # 2. Execution based on plan
                     if action == "respond":
+                        reasoning = plan.get("reasoning")
                         response_content = await workflow.execute_activity(
                             "llm_call_activity",
-                            args=[self.messages, conversation_id],
+                            args=[self.messages, conversation_id, reasoning],
                             start_to_close_timeout=timedelta(minutes=2),
                             retry_policy=RetryPolicy(maximum_attempts=3)
                         )
@@ -85,14 +100,15 @@ class ConversationWorkflow:
                             "timestamp": workflow.now().isoformat()
                         })
                         
-                        # Generate Title if it's the first turn (User + AI = 2 messages)
-                        if len(self.messages) == 2:
+                        # Generate Title if not yet generated
+                        if not self.title_generated:
                             await workflow.execute_activity(
                                 "generate_conversation_title",
                                 args=[self.messages, conversation_id],
                                 start_to_close_timeout=timedelta(minutes=1),
                                 retry_policy=RetryPolicy(maximum_attempts=3)
                             )
+                            self.title_generated = True
 
                         # Done with this turn
                         break

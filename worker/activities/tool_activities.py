@@ -80,7 +80,7 @@ class ToolCallActivity:
                 "type": "reasoning",
                 "payload": {
                     "step": "Tool Call",
-                    "details": f"Executing {tool_name}..."
+                    "details": f"Executing {tool_name} with args: {tool_args}"
                 }
             })
         )
@@ -96,7 +96,8 @@ class ToolCallActivity:
                 "type": "reasoning",
                 "payload": {
                     "step": "Tool Result",
-                    "details": f"Got result length: {len(result)}"
+                    "step": "Tool Result",
+                    "details": f"Result: {result[:200]}..." if len(result) > 200 else f"Result: {result}"
                 }
             })
         )
