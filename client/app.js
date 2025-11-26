@@ -108,8 +108,23 @@ async function loadConversation(conversationId) {
             data.messages.forEach(msg => {
                 if (msg.role === 'user' || msg.role === 'ai') {
                     appendMessage(msg.role, msg.content);
+                } else if (msg.role === 'reasoning') {
+                    try {
+                        const content = JSON.parse(msg.content);
+                        appendReasoning(content.step, content.details);
+                    } catch (e) {
+                        console.error("Failed to parse reasoning content", e);
+                    }
                 }
             });
+
+            // Update header title
+            const activeItem = document.querySelector('.history-item.active');
+            if (activeItem) {
+                document.querySelector('.chat-title').textContent = activeItem.textContent;
+            } else {
+                document.querySelector('.chat-title').textContent = 'Current Conversation';
+            }
         }
     } catch (e) {
         console.error("Failed to load history", e);
@@ -174,83 +189,9 @@ function handleWebSocketMessage(message) {
         contentSpan.textContent += message.payload.content;
         scrollToBottom();
     } else if (message.type === 'reasoning') {
-        // Handle reasoning events
-        if (!currentReasoningDiv) {
-            currentReasoningDiv = document.createElement('div');
-            currentReasoningDiv.className = 'reasoning-container';
-            // Styling for the container
-            Object.assign(currentReasoningDiv.style, {
-                fontSize: '0.85em',
-                color: '#e0e0e0',
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                borderRadius: '6px',
-                padding: '8px',
-                marginBottom: '10px',
-                cursor: 'pointer',
-                position: 'relative',
-                transition: 'all 0.2s ease',
-                marginLeft: '10px',
-                marginRight: '10px',
-                maxWidth: '80%'
-            });
-
-            // Latest thought element
-            const latestThought = document.createElement('div');
-            latestThought.className = 'reasoning-latest';
-            latestThought.style.display = 'flex';
-            latestThought.style.alignItems = 'center';
-            latestThought.style.gap = '8px';
-            latestThought.innerHTML = '<span>🤔 Thinking...</span>';
-            currentReasoningDiv.appendChild(latestThought);
-
-            // Full history element (hidden by default)
-            const historyDiv = document.createElement('div');
-            historyDiv.className = 'reasoning-history';
-            Object.assign(historyDiv.style, {
-                display: 'none',
-                marginTop: '8px',
-                paddingTop: '8px',
-                borderTop: '1px solid #eee',
-                maxHeight: '200px',
-                overflowY: 'auto',
-                whiteSpace: 'pre-wrap'
-            });
-            currentReasoningDiv.appendChild(historyDiv);
-
-            // Hover effects
-            currentReasoningDiv.addEventListener('mouseenter', () => {
-                historyDiv.style.display = 'block';
-                currentReasoningDiv.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
-            });
-            currentReasoningDiv.addEventListener('mouseleave', () => {
-                historyDiv.style.display = 'none';
-                currentReasoningDiv.style.boxShadow = 'none';
-            });
-
-            // Append to chat area directly
-            chatArea.appendChild(currentReasoningDiv);
-        }
-
         const step = message.payload.step;
         const details = message.payload.details;
-        const timestamp = new Date().toLocaleTimeString();
-
-        // Update latest
-        const latestThought = currentReasoningDiv.querySelector('.reasoning-latest');
-        latestThought.innerHTML = `<span style="font-weight:600">[${step}]</span> <span>${details}</span>`;
-
-        // Append to history
-        const historyDiv = currentReasoningDiv.querySelector('.reasoning-history');
-        const line = document.createElement('div');
-        line.style.marginBottom = '4px';
-        line.innerHTML = `<span style="color:#888; font-size:0.9em">${timestamp}</span> <strong>[${step}]</strong> ${details}`;
-        historyDiv.appendChild(line);
-
-        // Auto-scroll history
-        historyDiv.scrollTop = historyDiv.scrollHeight;
-
-        scrollToBottom();
+        appendReasoning(step, details);
 
     } else if (message.type === 'error') {
         appendSystemMessage(`Error: ${message.payload.message}`);
@@ -260,6 +201,8 @@ function handleWebSocketMessage(message) {
         document.querySelectorAll('.history-item').forEach(item => {
             if (item.classList.contains('active')) {
                 item.textContent = newTitle;
+                // Also update header
+                document.querySelector('.chat-title').textContent = newTitle;
             }
         });
         // Also reload conversations to ensure consistency
@@ -332,4 +275,81 @@ function appendSystemMessage(text) {
 
 function scrollToBottom() {
     chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function appendReasoning(step, details) {
+    if (!currentReasoningDiv) {
+        currentReasoningDiv = document.createElement('div');
+        currentReasoningDiv.className = 'reasoning-container';
+        // Styling for the container
+        Object.assign(currentReasoningDiv.style, {
+            fontSize: '0.85em',
+            color: '#e0e0e0',
+            backgroundColor: 'rgba(255, 255, 255, 0.05)',
+            border: '1px solid rgba(255, 255, 255, 0.1)',
+            borderRadius: '6px',
+            padding: '8px',
+            marginBottom: '10px',
+            cursor: 'pointer',
+            position: 'relative',
+            transition: 'all 0.2s ease',
+            marginLeft: '10px',
+            marginRight: '10px',
+            maxWidth: '80%'
+        });
+
+        // Latest thought element
+        const latestThought = document.createElement('div');
+        latestThought.className = 'reasoning-latest';
+        latestThought.style.display = 'flex';
+        latestThought.style.alignItems = 'center';
+        latestThought.style.gap = '8px';
+        latestThought.innerHTML = '<span>🤔 Thinking...</span>';
+        currentReasoningDiv.appendChild(latestThought);
+
+        // Full history element (hidden by default)
+        const historyDiv = document.createElement('div');
+        historyDiv.className = 'reasoning-history';
+        Object.assign(historyDiv.style, {
+            display: 'none',
+            marginTop: '8px',
+            paddingTop: '8px',
+            borderTop: '1px solid #eee',
+            maxHeight: '200px',
+            overflowY: 'auto',
+            whiteSpace: 'pre-wrap'
+        });
+        currentReasoningDiv.appendChild(historyDiv);
+
+        // Hover effects
+        currentReasoningDiv.addEventListener('mouseenter', () => {
+            historyDiv.style.display = 'block';
+            currentReasoningDiv.style.boxShadow = '0 2px 8px rgba(0,0,0,0.1)';
+        });
+        currentReasoningDiv.addEventListener('mouseleave', () => {
+            historyDiv.style.display = 'none';
+            currentReasoningDiv.style.boxShadow = 'none';
+        });
+
+        // Append to chat area directly
+        chatArea.appendChild(currentReasoningDiv);
+    }
+
+    const timestamp = new Date().toLocaleTimeString();
+
+    // Update latest
+    const latestThought = currentReasoningDiv.querySelector('.reasoning-latest');
+    latestThought.innerHTML = `<span style="font-weight:600">[${step}]</span> <span>${details}</span>`;
+
+    // Append to history
+    const historyDiv = currentReasoningDiv.querySelector('.reasoning-history');
+    const line = document.createElement('div');
+    line.style.marginBottom = '4px';
+    line.innerHTML = `<span style="color:#888; font-size:0.9em">${timestamp}</span> <strong>[${step}]</strong> ${details}`;
+    historyDiv.appendChild(line);
+
+    // Auto-scroll history
+    historyDiv.scrollTop = historyDiv.scrollHeight;
+
+    scrollToBottom();
 }

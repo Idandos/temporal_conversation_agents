@@ -2,6 +2,7 @@ import asyncio
 from datetime import timedelta
 from temporalio import workflow
 from temporalio.common import RetryPolicy
+import json
 
 # Import activity definitions (for type hints/names, though we use string names in calls)
 # In a real app, we might use shared definitions.
@@ -80,7 +81,10 @@ class ConversationWorkflow:
                     
                     self.messages.append({
                         "role": "reasoning",
-                        "content": details,
+                        "content": json.dumps({
+                            "step": "Decision",
+                            "details": details
+                        }),
                         "timestamp": workflow.now().isoformat()
                     })
                     
